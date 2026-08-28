@@ -25,5 +25,17 @@ export const en: Record<keyof typeof zh, string> = {
   'dialog.commandFailed': 'Could not start the Session export.',
 }
 
+/** Russian Session export strings. */
+export const ru: Record<keyof typeof zh, string> = {
+  'dialog.preparingTitle': 'Экспорт сеанса',
+  'dialog.preparingDescription': 'Подготовка ZIP-архива с текущим сеансом, его подсеансами и вложениями.',
+  'dialog.successTitle': 'Загрузка сеанса началась',
+  'dialog.successDescription': 'Браузер загружает ZIP-архив сеанса.',
+  'dialog.errorTitle': 'Не удалось экспортировать сеанс',
+  'dialog.close': 'Закрыть',
+  'dialog.commandFailed': 'Не удалось запустить экспорт сеанса.',
+  'header.action': 'Журнал сеанса',
+}
+
 /** Stable locale keys consumed by the shared modal. */
 export type SessionLogDownloadKey = keyof typeof zh

@@ -29,6 +29,19 @@ export const en = {
   'confirm.enable': 'Enable Full access',
 } satisfies Record<PermissionSettingsKey, string>
 
+/** Russian dictionary, checked complete against the zh key set. */
+export const ru = {
+  'title': 'Права',
+  'description': 'Выберите режим прав по умолчанию для новых сеансов',
+  'loading': 'Загрузка',
+  'unavailable': 'Недоступно',
+  'confirm.title': 'Включить Full access?',
+  'confirm.description': 'Full access позволяет новым сеансам сократить шаги подтверждения и выполнять больше действий напрямую, включая чувствительные операции, изменение файлов или внешние команды. Используйте только тогда, когда доверяете последующим задачам.',
+  'confirm.acknowledge': 'Я понимаю риски и хочу продолжить',
+  'confirm.cancel': 'Отмена',
+  'confirm.enable': 'Включить Full access',
+} satisfies Record<PermissionSettingsKey, string>
+
 /** Simplified Chinese dictionary for the current-session popup gate. */
 export const accessZh = {
   'confirm.title': '确认启用 Full access？',
@@ -48,4 +61,13 @@ export const accessEn = {
   'confirm.acknowledge': 'I understand the risks and want to continue',
   'confirm.cancel': 'Cancel',
   'confirm.enable': 'Enable Full access',
+} satisfies Record<PermissionAccessKey, string>
+
+/** Russian dictionary for the current-session popup gate. */
+export const accessRu = {
+  'confirm.title': 'Включить Full access?',
+  'confirm.description': 'Full access сокращает шаги подтверждения и позволяет агенту выполнять больше действий напрямую, включая чувствительные операции, изменение файлов или внешние команды. Используйте только тогда, когда доверяете текущей задаче.',
+  'confirm.acknowledge': 'Я понимаю риски и хочу продолжить',
+  'confirm.cancel': 'Отмена',
+  'confirm.enable': 'Включить Full access',
 } satisfies Record<PermissionAccessKey, string>

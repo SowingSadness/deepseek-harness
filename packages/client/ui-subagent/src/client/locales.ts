@@ -85,5 +85,46 @@ export const en: Record<SubagentKey, string> = {
   'readonly.body': 'The parent session is offline; reopen it to continue sending messages.',
 }
 
+/** Russian dictionary, key-identical to the Chinese source of truth. */
+export const ru: Record<SubagentKey, string> = {
+  'diagnostic.corrupt': 'запись сеанса повреждена',
+  'diagnostic.unsupported': 'неподдерживаемая версия записи суб-агента',
+  'diagnostic.unavailable': 'запись сеанса временно недоступна',
+  'duration.seconds': '{seconds} с',
+  'duration.minutes': '{minutes} мин {seconds} с',
+  'duration.hours': '{hours} ч {minutes} мин {seconds} с',
+  'duration.days': '{days} дн',
+  'duration.daysHours': '{days} дн {hours} ч',
+  'duration.months': '~{months} мес',
+  'duration.monthsDays': '~{months} мес {days} дн',
+  'duration.years': '~{years} г',
+  'duration.yearsMonths': '~{years} г {months} мес',
+  'duration.exactDays': '{days} дн {hours} ч {minutes} мин {seconds} с',
+  'duration.exactTitle': 'Общее активное время: {duration}',
+  'loading.label': 'Загрузка суб-агентов…',
+  'loading.aria': 'Загрузка суб-агентов',
+  'load.error': 'Не удалось загрузить суб-агентов',
+  'retry': 'Повторить',
+  'mode.oneShot': 'одноразовый',
+  'mode.continuable': 'продолжаемый',
+  'activity.running': 'выполняется',
+  'activity.inactive': 'не выполняется',
+  'branch.collapse': 'Свернуть потомков {label}',
+  'branch.expand': 'Развернуть потомков {label}',
+  'count.total.one': '{count} суб-агент',
+  'count.total.other': '{count} суб-агентов',
+  'count.running.one': 'выполняется суб-агентов: {count}',
+  'count.running.other': 'выполняется суб-агентов: {count}',
+  'switcher.aria': 'Переключить суб-агента: {title}',
+  'tree.aria': 'Сеансы суб-агентов',
+  'readonly.oneShot.title': 'Запись одноразового суб-агента',
+  'readonly.title': 'Этот суб-агент сейчас доступен только для чтения',
+  'readonly.oneShot.body': 'Одноразовые задачи не принимают последующих сообщений; полная запись выполнения доступна здесь.',
+  'readonly.body': 'Родительский сеанс сейчас в офлайне; откройте его, чтобы продолжить отправку сообщений.',
+  'tokens.thousand': '{value}K',
+  'tokens.million': '{value}M',
+  'tokens.total': '{value} ток',
+}
+
 /** Key domain of the `subagent` namespace (zh is the source of truth). */
 export type SubagentKey = keyof typeof zh

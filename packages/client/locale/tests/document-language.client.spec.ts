@@ -85,6 +85,12 @@ describe('document language', () => {
     expect(langOf()).toBe('zh-CN')
   })
 
+  it('maps the Russian locale to the ru BCP 47 tag', async () => {
+    const { locale } = await bench()
+    locale.setLocale('ru')
+    expect(langOf()).toBe('ru')
+  })
+
   it('follows an explicit Host preference that overrides browser detection', async () => {
     // Stored preference wins over the zh browser pinned above.
     const { locale } = await bench('en')

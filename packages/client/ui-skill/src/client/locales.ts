@@ -27,3 +27,14 @@ export const en = {
   'row.inspect': 'Inspect',
   'menu.userOnly': 'user-only',
 } satisfies Record<SkillKey, string>
+
+/** Russian dictionary, checked complete against the zh key set. */
+export const ru = {
+  'row.title': 'Навык',
+  'row.inspect': 'Просмотр',
+  'row.running': 'Загрузка навыка',
+  'row.failed': 'Не удалось загрузить навык',
+  'row.stopped': 'Загрузка навыка остановлена',
+  'row.instructions': 'Инструкции',
+  'menu.userOnly': 'только пользователь',
+} satisfies Record<SkillKey, string>

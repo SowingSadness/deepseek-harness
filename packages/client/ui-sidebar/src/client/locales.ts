@@ -18,3 +18,11 @@ export const en = {
   'toggle.open': 'Open sidebar',
   'toggle.collapse': 'Collapse sidebar',
 } satisfies Record<SidebarKey, string>
+
+/** Russian dictionary, checked complete against the zh key set. */
+export const ru = {
+  'session.new': 'Новый сеанс',
+  'session.new.label': 'Новый сеанс',
+  'toggle.open': 'Открыть боковую панель',
+  'toggle.collapse': 'Свернуть боковую панель',
+} satisfies Record<SidebarKey, string>

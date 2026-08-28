@@ -41,5 +41,24 @@ export const en: Record<JobKey, string> = {
   'duration.title.done': 'Took {duration}',
 }
 
+/** Russian dictionary, key-identical to the Chinese source of truth. */
+export const ru: Record<JobKey, string> = {
+  'count.live.one': 'Фоновая задача выполняется: {count}',
+  'count.live.other': 'Фоновых задач выполняется: {count}',
+  'count.idle.one': 'Фоновая задача: {count}',
+  'count.idle.other': 'Фоновых задач: {count}',
+  'list.aria': 'Фоновые задачи',
+  'status.running': 'выполняется',
+  'status.stopping': 'останавливается',
+  'status.completed': 'завершена',
+  'status.killed': 'отменена',
+  'status.failed': 'сбой',
+  'duration.seconds': '{seconds} с',
+  'duration.minutes': '{minutes} мин {seconds} с',
+  'duration.hours': '{hours} ч {minutes} мин',
+  'duration.title.live': 'Выполняется {duration}',
+  'duration.title.done': 'Заняло {duration}',
+}
+
 /** Key domain of the `job` namespace (zh is the source of truth). */
 export type JobKey = keyof typeof zh
