@@ -279,8 +279,12 @@ export function mergeTranslationPairingRecords(
   assertMergedPairStructure(root, paths, sourceContent, zhContent, isTranslationPairSource)
   const sourceHash = storeGitBlob(root, sourceContent)
   const zhHash = storeGitBlob(root, zhContent)
+  // Additional locales (e.g. README.ru.md) are separate sibling files that
+  // neither side of the merge touches; keep the ancestor's confirmed hashes.
+  const ancestorParsed = parseTranslationPairingRecord(ancestorRecord, paths)
+  const additionalHashes = ancestorParsed?.additionalHashes ?? {}
   return {
-    record: renderTranslationPairingRecord(paths, { sourceHash, zhHash }),
+    record: renderTranslationPairingRecord(paths, { sourceHash, zhHash, additionalHashes }),
     sourceContent,
     sourceHash,
     zhContent,

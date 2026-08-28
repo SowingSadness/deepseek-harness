@@ -248,6 +248,34 @@ describe('translation pairing switchers', () => {
       rmSync(root, { recursive: true, force: true })
     }
   })
+
+  it('excludes every link of a switcher with additional languages', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-translation-switcher-ru-'))
+    try {
+      writeFileSync(join(root, 'guide.md'), '# Guide\n')
+      writeFileSync(join(root, 'guide.zh.md'), '# 指南\n')
+      const en = '# Guide\n\nEnglish | [中文](guide.zh.md) | [Русский](guide.ru.md)\n\n[正文](guide.md)\n'
+      const zh = '# 指南\n\n[English](guide.md) | 中文 | [Русский](guide.ru.md)\n\n[正文](guide.zh.md)\n'
+      expect(translationStructureSignature(
+        parseTranslationMarkdown(en),
+        languageSwitcherTargets('guide.zh.md'),
+        {
+          repoRoot: root, sourcePath: 'guide.md',
+          isTranslationPairSource: fixturePairSource, markdown: en,
+        },
+      ).links).toEqual(['dsh-translation-target:guide.md'])
+      expect(translationStructureSignature(
+        parseTranslationMarkdown(zh),
+        languageSwitcherTargets('guide.md'),
+        {
+          repoRoot: root, sourcePath: 'guide.zh.md',
+          isTranslationPairSource: fixturePairSource, markdown: zh,
+        },
+      ).links).toEqual(['dsh-translation-target:guide.md'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
 })
 
 describe('translation pairing link language parity', () => {
@@ -282,7 +310,17 @@ describe('translation pairing records', () => {
   }
 
   it('round-trips the canonical two-hash record', () => {
-    expect(parseTranslationPairingRecord(renderTranslationPairingRecord(paths, record), paths)).toEqual(record)
+    expect(parseTranslationPairingRecord(renderTranslationPairingRecord(paths, record), paths))
+      .toEqual({ ...record, additionalHashes: {} })
+  })
+
+  it('round-trips additional locale hashes', () => {
+    const withAdditional = {
+      ...record,
+      additionalHashes: { 'foo.ru.md': '3'.repeat(40), 'foo.de.md': '4'.repeat(40) },
+    }
+    expect(parseTranslationPairingRecord(renderTranslationPairingRecord(paths, withAdditional), paths))
+      .toEqual(withAdditional)
   })
 
   it('rejects duplicate or unexpected keys', () => {

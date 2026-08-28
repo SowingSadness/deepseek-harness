@@ -142,6 +142,21 @@ describe('translation link locale validation', () => {
     )).toEqual([])
   })
 
+  it('exempts every link of a switcher with additional languages', () => {
+    const root = fixture()
+    writeFileSync(join(root, 'docs/guide.ru.md'), '# Руководство\n')
+    expect(translationLinkLocaleViolations(
+      '# 指南\n\n[English](guide.md) | 中文 | [Русский](guide.ru.md)\n',
+      linkContext(root, 'docs/guide.zh.md'),
+      ['guide.md'],
+    )).toEqual([])
+    expect(translationLinkLocaleViolations(
+      '# Guide\n\nEnglish | [中文](guide.zh.md) | [Русский](guide.ru.md)\n',
+      linkContext(root, 'docs/guide.md'),
+      ['guide.zh.md'],
+    )).toEqual([])
+  })
+
   it('does not exempt an ordinary body link to the counterpart', () => {
     const root = fixture()
     const markdown = '# 指南\n\n[English](guide.md) | 中文\n\n[正文](guide.md)\n'

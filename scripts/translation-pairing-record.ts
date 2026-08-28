@@ -18,6 +18,8 @@ export interface TranslationPairingRecord {
   sourceHash: string
   /** Git blob hash of the Simplified Chinese document. */
   zhHash: string
+  /** Additional locale documents (e.g. `README.ru.md`) keyed by basename. */
+  additionalHashes?: Record<string, string>
 }
 
 const META_LINE = /^([^:#]+\.md): ([0-9a-f]{40})$/
@@ -53,11 +55,12 @@ export function translationPairPathsFromMeta(meta: string): TranslationPairPaths
 }
 
 /**
- * Parse a consistency record for its expected sibling names.
+ * Parse a consistency record for its expected sibling names and any
+ * additional locale documents (e.g. `README.ru.md`).
  *
  * @param content - Complete sidecar text.
  * @param paths - Expected sibling paths.
- * @returns The two hashes, or `undefined` for malformed, duplicate, or unexpected keys.
+ * @returns The recorded hashes, or `undefined` for malformed, duplicate, or unexpected keys.
  */
 export function parseTranslationPairingRecord(
   content: string,
@@ -72,8 +75,12 @@ export function parseTranslationPairingRecord(
   }
   const sourceHash = hashes.get(basename(paths.source))
   const zhHash = hashes.get(basename(paths.zh))
-  if (hashes.size !== 2 || sourceHash === undefined || zhHash === undefined) return undefined
-  return { sourceHash, zhHash }
+  if (hashes.size < 2 || sourceHash === undefined || zhHash === undefined) return undefined
+  const additionalHashes: Record<string, string> = {}
+  for (const [name, hash] of hashes) {
+    if (name !== basename(paths.source) && name !== basename(paths.zh)) additionalHashes[name] = hash
+  }
+  return { sourceHash, zhHash, additionalHashes }
 }
 
 /**
@@ -87,13 +94,17 @@ export function renderTranslationPairingRecord(
   paths: TranslationPairPaths,
   record: TranslationPairingRecord,
 ): string {
-  return [
+  const lines = [
     '# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each',
     '# side as of the last confirmed-consistent state. Both languages carry equal authority;',
     '# after editing either side, bring the other along and re-record with:',
     `#   pnpm run verify-translation-pairing --write ${paths.source}`,
     `${basename(paths.source)}: ${record.sourceHash}`,
     `${basename(paths.zh)}: ${record.zhHash}`,
-    '',
-  ].join('\n')
+  ]
+  for (const [name, hash] of Object.entries(record.additionalHashes ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+    lines.push(`${name}: ${hash}`)
+  }
+  lines.push('')
+  return lines.join('\n')
 }

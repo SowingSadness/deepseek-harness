@@ -60,12 +60,28 @@ interface Replacement {
 
 type LinkNode = Extract<Nodes, { type: 'link' | 'definition' }>
 
-/** Offset of the one top-level switcher link immediately following the H1. */
-export function languageSwitcherLinkOffset(
+/** One top-level language-switcher paragraph: its link offsets and targets. */
+export interface LanguageSwitcher {
+  /** Source offsets of every link in the switcher paragraph. */
+  linkOffsets: readonly number[]
+  /** Raw URLs of every link in the switcher paragraph. */
+  linkUrls: readonly string[]
+}
+
+const LANGUAGE_SWITCHER_PATTERN = /^(?:English \| \[中文\]\([^\n]+\)|\[English\]\([^\n]+\) \| 中文)(?:\s*\| \[[^\]]+\]\([^\n]+\))*$/
+
+/**
+ * Find the top-level language-switcher paragraph immediately following the H1
+ * and return its link offsets and URLs. The switcher must open with the
+ * canonical counterpart link (`English | [中文](…)` or `[English](…) | 中文`)
+ * and may append further `| [label](url)` language links (e.g. a Russian
+ * README). At least one link must target an accepted counterpart.
+ */
+export function languageSwitcher(
   tree: Nodes,
   markdown: string,
   acceptedTargets: string | readonly string[],
-): number | undefined {
+): LanguageSwitcher | undefined {
   if (tree.type !== 'root') return undefined
   const accepted = new Set(typeof acceptedTargets === 'string' ? [acceptedTargets] : acceptedTargets)
   const headingIndex = tree.children.findIndex(node => node.type === 'heading' && node.depth === 1)
@@ -77,11 +93,13 @@ export function languageSwitcherLinkOffset(
     const end = node.position.end.offset
     if (start === undefined || end === undefined) continue
     const authored = markdown.slice(start, end)
-    if (!/^(?:English \| \[中文\]\([^\n]+\)|\[English\]\([^\n]+\) \| 中文)$/.test(authored)) continue
+    if (!LANGUAGE_SWITCHER_PATTERN.test(authored)) continue
     const links = node.children.filter((child): child is Extract<Nodes, { type: 'link' }> => child.type === 'link')
-    if (links.length === 1 && accepted.has(links[0]?.url ?? '')) {
-      return links[0]?.position?.start.offset
-    }
+    if (links.length === 0) continue
+    if (!links.some(link => accepted.has(link.url))) continue
+    const offsets = links.map(link => link.position?.start.offset).filter((offset): offset is number => offset !== undefined)
+    if (offsets.length !== links.length) return undefined
+    return { linkOffsets: offsets, linkUrls: links.map(link => link.url) }
   }
   return undefined
 }
@@ -92,7 +110,7 @@ export function hasLanguageSwitcher(
   markdown: string,
   acceptedTargets: string | readonly string[],
 ): boolean {
-  return languageSwitcherLinkOffset(tree, markdown, acceptedTargets) !== undefined
+  return languageSwitcher(tree, markdown, acceptedTargets) !== undefined
 }
 
 function decodePath(path: string): string {
@@ -231,14 +249,15 @@ function visitDocumentLinkNodes(
   visitor: (node: LinkNode) => void,
 ): void {
   const tree = parseMarkdown(markdown)
-  const switcherOffset = languageSwitcherLinkOffset(tree, markdown, skipTargets)
+  const switcher = languageSwitcher(tree, markdown, skipTargets)
+  const switcherOffsets = new Set(switcher?.linkOffsets ?? [])
   const referencedIdentifiers = new Set<string>()
   const visitedDefinitions = new Set<string>()
   visitMarkdown(tree, (node) => {
     if (node.type === 'linkReference') referencedIdentifiers.add(node.identifier)
   })
   visitMarkdown(tree, (node) => {
-    if (node.type === 'link' && node.position?.start.offset === switcherOffset) return
+    if (node.type === 'link' && node.position?.start.offset !== undefined && switcherOffsets.has(node.position.start.offset)) return
     if (node.type === 'link') {
       visitor(node)
     } else if (node.type === 'definition'

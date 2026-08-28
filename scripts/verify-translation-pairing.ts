@@ -11,7 +11,7 @@
  */
 
 import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { basename, join, resolve, sep } from 'node:path'
+import { basename, join, posix, resolve, sep } from 'node:path'
 import {
   gitBlobHash,
   gitIndexPaths,
@@ -39,11 +39,18 @@ import {
 } from './translation-pairing.ts'
 import {
   hasLanguageSwitcher,
+  languageSwitcher,
   normalizeTranslationMarkdownLinks,
   translationLinkLocaleViolations,
 } from './translation-links.ts'
 
 const root = resolve(import.meta.dirname, '..')
+
+/** Repository-relative directory of one repo-relative path (POSIX separators). */
+function posixDirname(file: string): string {
+  const index = file.lastIndexOf('/')
+  return index < 0 ? '.' : file.slice(0, index)
+}
 let request: ReturnType<typeof parseTranslationPairingCliArgs>
 try {
   request = parseTranslationPairingCliArgs(process.argv.slice(2))
@@ -144,9 +151,10 @@ if (request.scope === 'pairs') {
   }
 }
 
-// --write: (re)record both hashes for the requested complete pairs, creating
+// --write: (re)record hashes for the requested complete pairs, creating
 // missing records. A named pair that cannot be recorded (missing counterpart)
-// fails loud; corpus scope (--all) skips pairless sources as before.
+// fails loud; corpus scope (--all) skips pairless sources as before. Existing
+// additional locales (e.g. README.ru.md) are kept and re-hashed.
 if (writeMode) {
   let written = 0
   for (const source of sources) {
@@ -163,12 +171,29 @@ if (writeMode) {
     const sourceContent = readRepositoryFile(source)
     const zhContent = readRepositoryFile(zh)
     if (sourceContent === undefined || zhContent === undefined) throw new Error(`${source}: complete pair became unreadable`)
+    const additionalHashes: Record<string, string> = {}
+    const metaContent = existsSync(join(root, meta)) ? readFileSync(join(root, meta), 'utf8') : undefined
+    if (metaContent !== undefined) {
+      const existing = parseTranslationPairingRecord(metaContent, paths)
+      if (existing !== undefined) {
+        for (const [name] of Object.entries(existing.additionalHashes)) {
+          const additionalPath = join(posixDirname(source), name)
+          const content = readRepositoryFile(additionalPath)
+          if (content === undefined) {
+            console.error(`verify-translation-pairing: cannot record ${source}: recorded additional locale ${name} is missing on disk`)
+            process.exit(2)
+          }
+          additionalHashes[name] = storeGitBlob(root, content)
+        }
+      }
+    }
     // A consistency record is also a recovery pointer for the briefing
     // generator. Persist both snapshots even when the sidecar text is already
     // current, because the bytes may exist only in this working tree.
     const record = renderTranslationPairingRecord(paths, {
       sourceHash: storeGitBlob(root, sourceContent),
       zhHash: storeGitBlob(root, zhContent),
+      additionalHashes,
     })
     if (existsSync(join(root, meta)) && readFileSync(join(root, meta), 'utf8') === record) continue
     writeFileSync(join(root, meta), record)
@@ -227,7 +252,7 @@ for (const source of [...pairAnchors].sort()) {
   }
   const record = parseTranslationPairingRecord(metaContent.toString('utf8'), paths)
   if (record === undefined) {
-    errors.push(`${meta}: malformed consistency record (expected exactly \`${basename(source)}: <40-hex>\` and \`${basename(zh)}: <40-hex>\`)`)
+    errors.push(`${meta}: malformed consistency record (expected at least \`${basename(source)}: <40-hex>\` and \`${basename(zh)}: <40-hex>\`, plus any additional locales)`)
     continue
   }
 
@@ -249,6 +274,27 @@ for (const source of [...pairAnchors].sort()) {
   const zhText = zhContent.toString('utf8')
   const sourceSwitcherTargets = languageSwitcherTargets(source)
   const zhSwitcherTargets = languageSwitcherTargets(zh)
+  const sourceSwitcher = languageSwitcher(parseTranslationMarkdown(sourceText), sourceText, zhSwitcherTargets)
+  const zhSwitcher = languageSwitcher(parseTranslationMarkdown(zhText), zhText, sourceSwitcherTargets)
+  for (const [name, recordedHash] of Object.entries(record.additionalHashes).sort(([a], [b]) => a.localeCompare(b))) {
+    const additionalPath = join(posixDirname(source), name)
+    const content = readRepositoryFile(additionalPath)
+    if (content === undefined) {
+      errors.push(`${additionalPath}: additional locale recorded in ${meta} is missing on disk`)
+      state.set(source, 'out-of-sync')
+      continue
+    }
+    if (recordedHash !== gitBlobHash(content)) {
+      errors.push(`${additionalPath}: out of sync — content no longer matches the pair's last confirmed-consistent state in ${meta} (re-record with --write)`)
+      state.set(source, 'out-of-sync')
+      continue
+    }
+    if (!sourceSwitcher?.linkUrls.includes(name) || !zhSwitcher?.linkUrls.includes(name)) {
+      errors.push(`${additionalPath}: additional locale must be linked from both the English and Chinese language switchers`)
+      state.set(source, 'out-of-sync')
+    }
+  }
+
   for (const violation of [
     ...translationLinkLocaleViolations(sourceText, {
       repoRoot: root,

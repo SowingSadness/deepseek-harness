@@ -13,7 +13,7 @@ import { gfmFromMarkdown } from 'mdast-util-gfm'
 import { gfm } from 'micromark-extension-gfm'
 import type { Nodes } from 'mdast'
 import {
-  languageSwitcherLinkOffset,
+  languageSwitcher,
   semanticTranslationLinkNodeTarget,
   type TranslationLinkContext,
 } from './translation-links.ts'
@@ -358,7 +358,8 @@ export function translationStructureSignature(
   switcherTargets: string | readonly string[],
   linkContext: TranslationLinkContext & { markdown: string },
 ): TranslationStructureSignature {
-  const switcherOffset = languageSwitcherLinkOffset(tree, linkContext.markdown, switcherTargets)
+  const switcher = languageSwitcher(tree, linkContext.markdown, switcherTargets)
+  const switcherOffsets = new Set(switcher?.linkOffsets ?? [])
   const sig: TranslationStructureSignature = { headings: [], code: [], tables: [], lists: [], links: [] }
   const definitions = new Map<string, Extract<Nodes, { type: 'definition' }>>()
   const collectDefinitions = (node: Nodes): void => {
@@ -388,7 +389,7 @@ export function translationStructureSignature(
           : `bullet:items=${node.children.length}`)
         break
       case 'link':
-        if (node.position?.start.offset !== switcherOffset) {
+        if (node.position?.start.offset === undefined || !switcherOffsets.has(node.position.start.offset)) {
           sig.links.push(linkTarget(node))
         }
         break
