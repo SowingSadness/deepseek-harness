@@ -11,7 +11,7 @@
  */
 
 import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { basename, join, posix, resolve, sep } from 'node:path'
+import { basename, join, resolve, sep } from 'node:path'
 import {
   gitBlobHash,
   gitIndexPaths,
@@ -176,7 +176,7 @@ if (writeMode) {
     if (metaContent !== undefined) {
       const existing = parseTranslationPairingRecord(metaContent, paths)
       if (existing !== undefined) {
-        for (const [name] of Object.entries(existing.additionalHashes)) {
+        for (const [name] of Object.entries(existing.additionalHashes ?? {})) {
           const additionalPath = join(posixDirname(source), name)
           const content = readRepositoryFile(additionalPath)
           if (content === undefined) {
@@ -276,7 +276,7 @@ for (const source of [...pairAnchors].sort()) {
   const zhSwitcherTargets = languageSwitcherTargets(zh)
   const sourceSwitcher = languageSwitcher(parseTranslationMarkdown(sourceText), sourceText, zhSwitcherTargets)
   const zhSwitcher = languageSwitcher(parseTranslationMarkdown(zhText), zhText, sourceSwitcherTargets)
-  for (const [name, recordedHash] of Object.entries(record.additionalHashes).sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [name, recordedHash] of Object.entries(record.additionalHashes ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
     const additionalPath = join(posixDirname(source), name)
     const content = readRepositoryFile(additionalPath)
     if (content === undefined) {
